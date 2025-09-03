@@ -6,7 +6,7 @@ import pymorphy3
 
 morph = pymorphy3.MorphAnalyzer()
 
-model = SentenceTransformer("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+model = SentenceTransformer("sentence-transformers/all-MiniLM-L12-v2")
 
 
 import json
@@ -19,7 +19,7 @@ all_answers = [item["answer"] for item in data]
 
     
 banword = ["как, он, мы, его, вы, вам, вас, ее, что, который, их, все, они, я, весь, мне, меня, таким, для, на, по, со, из, от, до, без, над, под, за, при, после, во, же, то, бы, всего, итого, даже, да, нет, ой, ого, эх, браво, здравствуйте, спасибо, извините, пожалуйста".replace(",","").split()][0]
-def text_clear(query:str):
+def text_clear(query):
     ignorechars = r''',:\—=/|'%*"?<>!-_'''
     query = str(query).lower()
     queryC = ""
@@ -43,11 +43,15 @@ def semantic_search(query, embeddings, top_n=3):
     similarities = util.pytorch_cos_sim(query_embedding, embeddings)[0]
 
     top_results = np.argsort(similarities.cpu().numpy())[-top_n:][::-1]
-    
-    if float(similarities[top_results[0]]) > 0.65:
+    for i in range(len(top_results)):
+        print(similarities[top_results[i]], tags[top_results[i]])
+    if float(similarities[top_results[0]]) > 0.48:
         return answers[top_results[0]]
+    else:
+        return "Ваш вопрос перенаправлен администратору"
 
-def preparing_query(query):
+def preparing_query(query:str):
+    print(query.split())
     total_query = ''
     for word in query.split():
         word = morph.parse(word)[0]
@@ -56,12 +60,9 @@ def preparing_query(query):
   
 def start_ai(query):
     response = semantic_search(query, text_embeddings)
-    return text_clear(preparing_query(response))
+    return response
 
 
 def final_query_handler(query):
     return start_ai(text_clear(preparing_query(query)))
 
-while True:
-    query = input("Введите запрос: ")
-    print(final_query_handler(query))

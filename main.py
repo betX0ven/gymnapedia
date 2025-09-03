@@ -5,6 +5,9 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 import asyncio
 import re
 
+#AI
+from ai_search import final_query_handler
+
 def clean_text(text: str) -> str:
     text = re.sub(r'http\S+|www\S+|@\w+', '', text)
     text = re.sub(r'[^\w\s.,!?а-яА-ЯёЁ]', '', text)
@@ -23,12 +26,11 @@ async def start(message: types.Message):
 @dp.message(F.text)
 async def message_handler(message: types.Message):
     user_message = message.text
-    clean_message = clean_text(user_message)
-    print(clean_message)
-    await message.answer(clean_message)
+    quety = clean_text(user_message)
+    await message.answer(final_query_handler(quety))
     
     
-# # Запуск бота
+# Запуск бота
 async def main():
     await dp.start_polling(bot)
 
